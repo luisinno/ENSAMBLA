@@ -1,0 +1,74 @@
+ASxxxx Linker V05.00,  page 1.
+Hexidecimal  [16-Bits]
+
+Area                       Addr        Size        Decimal Bytes (Attributes)
+--------------------       ----        ----        ------- ----- ------------
+.  .ABS.                   0000        0000 =           0. bytes (ABS,OVR,CSEG)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+          0000  l__DATA                         
+          0000  l__CODE                         
+          0000  s__DATA                         
+          0000  l_CODE1                         
+          0000  s_CODE1                         
+          0000  .__.ABS.                           bueno
+          0000  s_CODE                          
+          00E6  l_CODE                          
+          0100  s__CODE                         
+
+ASxxxx Linker V05.00,  page 2.
+Hexidecimal  [16-Bits]
+
+Area                       Addr        Size        Decimal Bytes (Attributes)
+--------------------       ----        ----        ------- ----- ------------
+CODE1                      0000        0000 =           0. bytes (ABS,OVR,CSEG)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+          0101  razon                              bueno
+          0105  temp                               bueno
+          0106  contador                           bueno
+          0107  resultado_suma                     bueno
+          0109  temp_den                           bueno
+          010A  temp_num                           bueno
+          010C  temp_den_16                        bueno
+          010E  temp_cociente                      bueno
+          0110  ultimo_termino                     bueno
+          0112  temp_16                            bueno
+          0114  temp_final                         bueno
+          0316  programa                           bueno
+ASxxxx Linker V05.00,  page 3.
+Hexidecimal  [16-Bits]
+
+Area                       Addr        Size        Decimal Bytes (Attributes)
+--------------------       ----        ----        ------- ----- ------------
+CODE                       0000        00E6 =         230. bytes (REL,CON,CSEG)
+
+         Value  Global                             Global Defined In Module
+         -----  --------------------------------   ------------------------
+          0000  mul_16x8                           mats
+          001E  divide                             mats
+          0047  imprime_cadena                     imprimir
+          0055  lee_decimal                        imprimir
+          0069  imprime_decimal                    imprimir
+
+ASxxxx Linker V05.00,  page 4.
+
+Files Linked                              [ module(s) ]
+
+bueno.rel                                 [ bueno ]
+
+
+Libraries Linked                          [ object file ]
+
+subrutinas.lib                            [ mats.rel ]
+subrutinas.lib                            [ imprimir.rel ]
+
+ASxxxx Linker V05.00,  page 5.
+
+User Base Address Definitions
+
+_CODE=0x100
+
+

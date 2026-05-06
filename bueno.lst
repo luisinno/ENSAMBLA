@@ -1,0 +1,434 @@
+ASxxxx Assembler V05.00  (Motorola 6809), page 1.
+Hexidecimal [16-Bits]
+
+
+
+                              1 	.module bueno
+                              2 	.area CODE1 (ABS)
+                              3 
+                              4 	.globl imprime_cadena
+                              5 	.globl lee_decimal
+                              6 	.globl mul_16x8
+                              7 	.globl divide
+                              8 	.globl imprime_decimal
+                              9 	
+                             10 	;---VARIABLES GLOBALES---
+                             11 	.globl temp_den
+                             12 	.globl temp_num
+                             13 	.globl temp_den_16
+                             14 	.globl temp_cociente
+                             15 	.globl contador
+                             16 	.globl ultimo_termino
+                             17 	.globl temp_final
+                             18 	.globl resultado_suma
+                             19 	.globl razon
+                             20 	.globl temp_16
+                             21 	.globl temp
+                             22 
+                             23 	; --- DEFINICION DE CONSTANTES ---
+                     FF01    24 fin		.equ    0xFF01
+                     FF00    25 pantalla	.equ    0xFF00
+                     FF02    26 teclado	.equ    0xFF02
+                             27 
+   0100                      28 	.org    0x100
+                             29 	
+                             30 	; --- VARIABLES ---
+   0100 00                   31 p_termino:	.byte 0	;primer termino
+   0101 00                   32 razon:		.byte 0	;razon
+   0102 00                   33 num_terms:	.byte 0	;numero de terminos (iniciadas a 0)
+                             34 
+   0103 00                   35 flag_op1:	.byte 0
+   0104 00                   36 flag_op2:	.byte 0	;flags para bloquear opciones 3 y 4 si no se han seleccionado 1 y 2
+   0105 00                   37 temp:		.byte 0	;variable temporal para lee_decimal
+                             38 
+   0106 00                   39 contador:	.byte 0	;para el bucle del calculo
+   0107 00 00                40 resultado_suma:	.word 0	;guardamos el resultado de la suma de terminos aqui
+   0109 00                   41 temp_den:       .byte 0     	;guardar el denominador (r - 1)
+   010A 00 00                42 temp_num:       .word 0     	;guardar el numerador (ult termino x r)-1er term.
+   010C 00 00                43 temp_den_16:    .word 0     	;denominador expandido a 16 bits para poder restarlo
+   010E 00 00                44 temp_cociente:  .word 0     	;el resultado de la division
+   0110 00 00                45 ultimo_termino: .word 0     	;ultimo termino de la progresion
+   0112 00 00                46 temp_16:	.word 0	; Para guardar el numero original de 16 bits
+   0114 00 00                47 temp_final:	.word 0	; Para ir construyendo el resultado final
+                             48 
+                             49 ; --- TABLA DE SALTOS ---
+   0116                      50 tabla_saltos:
+   0116 03 42                51 	.word ir_opcion_1
+   0118 03 65                52 	.word ir_opcion_2
+   011A 03 7F                53 	.word ir_opcion_3
+   011C 03 C9                54 	.word ir_opcion_4
+                             55 
+ASxxxx Assembler V05.00  (Motorola 6809), page 2.
+Hexidecimal [16-Bits]
+
+
+
+                             56 
+                             57 
+                             58 	; --- CADENAS DE TEXTO ---
+                             59 
+   011E 0A 2D 2D 2D 50 52    60 menu_str:	.ascii "\n---PROGRESION GEOMETRICA---\n\n"
+        4F 47 52 45 53 49
+        4F 4E 20 47 45 4F
+        4D 45 54 52 49 43
+        41 2D 2D 2D 0A 0A
+   013C 28 31 29 20 49 4E    61 		.ascii "(1) INTRODUZCA PRIMER TERMINO Y RAZON.\n"
+        54 52 4F 44 55 5A
+        43 41 20 50 52 49
+        4D 45 52 20 54 45
+        52 4D 49 4E 4F 20
+        59 20 52 41 5A 4F
+        4E 2E 0A
+   0163 28 32 29 20 49 4E    62 		.ascii "(2) INTRODUZCA EL NUMERO DE TERMINOS.\n"
+        54 52 4F 44 55 5A
+        43 41 20 45 4C 20
+        4E 55 4D 45 52 4F
+        20 44 45 20 54 45
+        52 4D 49 4E 4F 53
+        2E 0A
+   0189 28 33 29 20 43 41    63 		.ascii "(3) CALCULAR TERMINOS.\n"
+        4C 43 55 4C 41 52
+        20 54 45 52 4D 49
+        4E 4F 53 2E 0A
+   01A0 28 34 29 20 53 55    64 		.ascii "(4) SUMAR TERMINOS.\n"
+        4D 41 52 20 54 45
+        52 4D 49 4E 4F 53
+        2E 0A
+   01B4 28 53 29 20 53 41    65 		.ascii "(S) SALIR.\n"
+        4C 49 52 2E 0A
+   01BF 0A 49 4E 54 52 4F    66 		.asciz "\nINTRODUCIR OPERACION: "
+        44 55 43 49 52 20
+        4F 50 45 52 41 43
+        49 4F 4E 3A 20 00
+                             67 
+   01D7 0A 48 61 73 20 73    68 msj_op1:	.asciz "\nHas seleccionado la Opcion 1\n"	;mensajes si seleccionas la opcion
+        65 6C 65 63 63 69
+        6F 6E 61 64 6F 20
+        6C 61 20 4F 70 63
+        69 6F 6E 20 31 0A
+        00
+   01F6 0A 48 61 73 20 73    69 msj_op2:	.asciz "\nHas seleccionado la Opcion 2\n"
+        65 6C 65 63 63 69
+        6F 6E 61 64 6F 20
+        6C 61 20 4F 70 63
+        69 6F 6E 20 32 0A
+        00
+   0215 0A 48 61 73 20 73    70 msj_op3:	.asciz "\nHas seleccionado la Opcion 3\n"
+        65 6C 65 63 63 69
+        6F 6E 61 64 6F 20
+        6C 61 20 4F 70 63
+        69 6F 6E 20 33 0A
+ASxxxx Assembler V05.00  (Motorola 6809), page 3.
+Hexidecimal [16-Bits]
+
+
+
+        00
+   0234 0A 48 61 73 20 73    71 msj_op4:	.asciz "\nHas seleccionado la Opcion 4\n"
+        65 6C 65 63 63 69
+        6F 6E 61 64 6F 20
+        6C 61 20 4F 70 63
+        69 6F 6E 20 34 0A
+        00
+   0253 0A 5B 45 52 52 4F    72 msj_err:	.asciz "\n[ERROR] Primero debes completar las opciones 1 y 2!\n"
+        52 5D 20 50 72 69
+        6D 65 72 6F 20 64
+        65 62 65 73 20 63
+        6F 6D 70 6C 65 74
+        61 72 20 6C 61 73
+        20 6F 70 63 69 6F
+        6E 65 73 20 31 20
+        79 20 32 21 0A 00
+   0289 0A 28 33 29 20 43    73 msj_calc:	.asciz "\n(3) Calculado con exito\n"
+        61 6C 63 75 6C 61
+        64 6F 20 63 6F 6E
+        20 65 78 69 74 6F
+        0A 00
+   02A3 0A 28 34 29 20 53    74 msj_suma:	.asciz "\n(4) Sumado con exito\n"
+        75 6D 61 64 6F 20
+        63 6F 6E 20 65 78
+        69 74 6F 0A 00
+                             75 
+   02BA 0A 49 6E 74 72 6F    76 pide_op1:	.asciz "\nIntroduce el primer termino y la razon (XX XX): \n"
+        64 75 63 65 20 65
+        6C 20 70 72 69 6D
+        65 72 20 74 65 72
+        6D 69 6E 6F 20 79
+        20 6C 61 20 72 61
+        7A 6F 6E 20 28 58
+        58 20 58 58 29 3A
+        20 0A 00
+   02ED 0A 49 6E 74 72 6F    77 pide_op2:	.asciz "\nIntroduce el numero de terminos (XX): \n"
+        64 75 63 65 20 65
+        6C 20 6E 75 6D 65
+        72 6F 20 64 65 20
+        74 65 72 6D 69 6E
+        6F 73 20 28 58 58
+        29 3A 20 0A 00
+                             78 
+                             79 	.globl	programa
+   0316                      80 programa:
+   0316 10 CE FF 00   [ 4]   81 	lds	#0xFF00         ;Inicializamos la pila
+                             82 
+   031A                      83 bucle_menu:
+   031A 8E 01 1E      [ 3]   84 	ldx     #menu_str	;Cargar texto en X (le damos la direccion del texto menu_str)
+   031D BD 00 00      [ 8]   85 	jsr     imprime_cadena	;Salto a subrutina (imprime el menú)
+                             86 
+   0320                      87 lee_opcion:
+                             88 	;---MENU---
+   0320 B6 FF 02      [ 5]   89 	lda teclado
+                             90 	
+ASxxxx Assembler V05.00  (Motorola 6809), page 4.
+Hexidecimal [16-Bits]
+
+
+
+   0323 81 53         [ 2]   91 	cmpa #'S
+   0325 10 27 00 E1   [ 6]   92 	lbeq acabar		;tecla de salida
+                             93 		
+   0329 81 31         [ 2]   94 	cmpa #'1	;
+   032B 25 F3         [ 3]   95 	blo lee_opcion
+   032D 81 34         [ 2]   96 	cmpa #'4
+   032F 22 EF         [ 3]   97 	bhi lee_opcion 	;si la tecla pulsada es menor que 1 o mayor que 4, vuelve a leer
+                             98 	;TABLA DE SALTOS
+                             99 	
+   0331 80 31         [ 2]  100 	suba #'1            ; Convertimos ASCII ('1'-'4') a índice (0-3)
+   0333 48            [ 2]  101 	lsla                ; Multiplicamos por 2 (Desplazamiento lógico a la izquierda)
+                            102 
+   0334 8E 01 16      [ 3]  103 	ldx #tabla_saltos   ; Cargamos la base de la tabla en X
+   0337 6E 96         [ 7]  104 	jmp [a,x]           ; SALTO INDIRECTO INDEXADO: Salta a la dirección guardada en (X + A)
+                            105 
+                            106 	
+   0339                     107 mostrar_error:
+   0339 8E 02 53      [ 3]  108 	ldx #msj_err
+   033C BD 00 00      [ 8]  109 	jsr imprime_cadena
+   033F 7E 03 1A      [ 4]  110 	jmp bucle_menu
+                            111 
+                            112  	;---OPCIONES DEL MENU---
+   0342                     113 ir_opcion_1:
+                            114 
+   0342 8E 01 D7      [ 3]  115 	ldx #msj_op1		;carga la direccion del mensaje
+   0345 BD 00 00      [ 8]  116 	jsr imprime_cadena	;imprime el mensaje
+                            117 	
+                            118 	;PEDIR DATOS
+   0348 8E 02 BA      [ 3]  119 	ldx #pide_op1	;mensaje de pedir primer termino
+   034B BD 00 00      [ 8]  120 	jsr imprime_cadena
+                            121 	
+   034E BD 00 00      [ 8]  122 	jsr lee_decimal
+   0351 B7 01 00      [ 5]  123 	sta p_termino		;guardamos en la variable primer termino
+                            124 	
+   0354 B6 FF 02      [ 5]  125 	lda teclado		;para que lea el espacio
+                            126 	
+   0357 BD 00 00      [ 8]  127 	jsr lee_decimal
+   035A B7 01 01      [ 5]  128 	sta razon
+                            129 	
+   035D 86 01         [ 2]  130 	lda #1		;valor que activa el flag
+   035F B7 01 03      [ 5]  131 	sta flag_op1	;encendemos el flag
+                            132 	
+                            133 	
+   0362 7E 03 1A      [ 4]  134 	jmp bucle_menu		;vuelve al menu principal
+                            135 
+                            136 
+   0365                     137 ir_opcion_2:
+                            138 
+   0365 8E 01 F6      [ 3]  139 	ldx #msj_op2		;carga la direccion del mensaje
+   0368 BD 00 00      [ 8]  140 	jsr imprime_cadena	;imprime el mensaje
+                            141 
+                            142 	
+                            143 	;PEDIR NUMERO DE TERMINOS
+   036B 8E 02 ED      [ 3]  144 	ldx #pide_op2	;mensaje de pedir numero de terminos
+   036E BD 00 00      [ 8]  145 	jsr imprime_cadena	
+ASxxxx Assembler V05.00  (Motorola 6809), page 5.
+Hexidecimal [16-Bits]
+
+
+
+                            146 	
+   0371 BD 00 00      [ 8]  147 	jsr lee_decimal
+   0374 B7 01 02      [ 5]  148 	sta num_terms		;guardamos en la variable num_terms
+                            149 	
+                            150 	
+   0377 86 01         [ 2]  151 	lda #1
+   0379 B7 01 04      [ 5]  152 	sta flag_op2	;encendemos el flag
+                            153 	
+                            154 	
+   037C 7E 03 1A      [ 4]  155 	jmp bucle_menu		;vuelve al menu principal
+                            156 
+                            157 
+   037F                     158 ir_opcion_3:
+                            159 	;COMPROBAR SI SE HAN PULSADO ANTES 1 Y 2	
+   037F B6 01 03      [ 5]  160 	lda flag_op1
+   0382 10 27 FF B3   [ 6]  161 	lbeq mostrar_error	;si flag op1 = 0, va a error
+   0386 B6 01 04      [ 5]  162 	lda flag_op2
+   0389 10 27 FF AC   [ 6]  163 	lbeq mostrar_error	;si flag op2 = 0, va a error
+                            164 
+                            165 	;SI PASA EL CHEQUEO, EMPIEZA LA OPCION 3
+   038D 8E 02 15      [ 3]  166 	ldx #msj_op3		;carga la direccion del mensaje
+   0390 BD 00 00      [ 8]  167 	jsr imprime_cadena	;imprime el mensaje
+                            168 	
+                            169 	;PREPARAR BUCLE Y PUNTERO
+   0393 B6 01 02      [ 5]  170 	lda num_terms	
+   0396 81 00         [ 2]  171 	cmpa #0
+   0398 27 26         [ 3]  172 	beq fin_op3		;si num_terms = 0 no hay que calcular
+                            173 	
+   039A B7 01 06      [ 5]  174 	sta contador		;num_terms a la variable contador
+   039D 8E 04 0E      [ 3]  175 	ldx #memoria_cons	;apuntamos x a la zona de memoria donde guardaremos los terminos en posiciones de memora consecutivas
+                            176 	
+   03A0 4F            [ 2]  177 	clra			;la parte alta (a) a 0
+   03A1 F6 01 00      [ 5]  178 	ldb p_termino		;cargamos el primer termino en b (parte baja)
+                            179 	
+                            180 	
+                            181 	;BUCLE QUE CALCULA Y GUARDA
+   03A4                     182 bucle_calc:
+   03A4 ED 81         [ 8]  183 	std ,x++	;guardamos d (numero de 16 bits) y avanza x 16 bits en la memoria consecutiva
+                            184 	
+   03A6 FD 01 10      [ 6]  185 	std ultimo_termino	;guardamos en d el ultimo termino para usarlo en la opcion4
+                            186 	
+                            187 	; --- IMPRIMIR EL TERMINO ACTUAL ---
+   03A9 34 16         [ 8]  188 	pshs    d, x            ; ESCUDO: Guardamos D y X en la pila para no perderlos
+                            189             
+   03AB BD 00 00      [ 8]  190 	jsr     imprime_decimal ;imprimimos D en la pantalla
+                            191             
+   03AE 86 20         [ 2]  192 	lda     #0x20            ;imprimimos un espacio en blanco de separacion
+   03B0 B7 FF 00      [ 5]  193 	sta     pantalla
+                            194             
+   03B3 35 16         [ 8]  195 	puls    d, x            ; RECUPERAMOS: D y X vuelven a estar intactos
+                            196 	; ----------------------------------
+                            197 	
+                            198 	
+                            199 	
+   03B5 7A 01 06      [ 7]  200 	dec contador	;contador = contador - 1
+ASxxxx Assembler V05.00  (Motorola 6809), page 6.
+Hexidecimal [16-Bits]
+
+
+
+   03B8 27 06         [ 3]  201 	beq fin_op3	;hasta que contador = 0, salida del bucle
+                            202 	
+                            203 	;CALCULAR SIGUIENTE TERMINO
+                            204 	
+   03BA BD 00 00      [ 8]  205 	jsr mul_16x8
+   03BD 7E 03 A4      [ 4]  206 	jmp bucle_calc	;bucle	
+                            207 	
+   03C0                     208 fin_op3:	
+   03C0 8E 02 89      [ 3]  209 	ldx #msj_calc
+   03C3 BD 00 00      [ 8]  210 	jsr imprime_cadena	;mensaje de calculo exitoso
+   03C6 7E 03 1A      [ 4]  211 	jmp bucle_menu		;vuelve al menu principal
+                            212 	
+                            213 	
+   03C9                     214 ir_opcion_4:
+                            215 	
+                            216 	;COMPROBAR SI SE HAN PULSADO ANTES 1 Y 2	
+   03C9 B6 01 03      [ 5]  217 	lda flag_op1
+   03CC 10 27 FF 69   [ 6]  218 	lbeq mostrar_error	;si flag op1 = 0, va a error
+   03D0 B6 01 04      [ 5]  219 	lda flag_op2
+   03D3 10 27 FF 62   [ 6]  220 	lbeq mostrar_error	;si flag op2 = 0, va a error
+                            221 
+                            222 	;SI PASA EL CHEQUEO, EMPIEZA LA OPCION 4	
+                            223 	
+   03D7 8E 02 34      [ 3]  224 	ldx #msj_op4		;carga la direccion del mensaje
+   03DA BD 00 00      [ 8]  225 	jsr imprime_cadena	;imprime el mensaje
+                            226 	
+                            227 	;CALCULAR DENOMINADOR (r-1)
+   03DD B6 01 01      [ 5]  228 	lda razon
+   03E0 80 01         [ 2]  229 	suba #1
+   03E2 B7 01 09      [ 5]  230 	sta temp_den ;lo guardamos en la variable
+                            231 	
+                            232 	;CALCULAR NUMERADOR (ult termino * r) - 1r term
+   03E5 FC 01 10      [ 6]  233 	ldd ultimo_termino
+   03E8 BD 00 00      [ 8]  234 	jsr mul_16x8	;d vuelve con (An x r)
+                            235 	
+                            236 	;a1 es de 8 bits. lo expandimos a 16 restando la parte baja B y llevandonos el acarreo a A (parte alta
+   03EB F0 01 00      [ 5]  237 	subb p_termino	;a1 - parte baja (b)
+   03EE 82 00         [ 2]  238 	sbca #0	;parte alta - acarreo
+                            239 	
+                            240 	;HACER DIVISION
+   03F0 BD 00 00      [ 8]  241 	jsr divide	;d=d/temp_den
+                            242 	
+                            243 	;GUARDAR RESILTADO
+   03F3 FD 01 07      [ 6]  244 	std resultado_suma
+                            245 	
+                            246 	
+   03F6 8E 02 A3      [ 3]  247 	ldx #msj_suma
+   03F9 BD 00 00      [ 8]  248 	jsr imprime_cadena
+                            249 	
+                            250 ; --- IMPRIMIR EL NUMERO ---
+   03FC FC 01 07      [ 6]  251 	ldd resultado_suma  		;Metemos la suma final en D
+   03FF BD 00 00      [ 8]  252 	jsr imprime_decimal 		;La subrutina lo saca en pantalla
+                            253             
+   0402 86 0A         [ 2]  254 	lda #'\n
+   0404 B7 FF 00      [ 5]  255 	sta pantalla			;salto de linea por pantalla
+ASxxxx Assembler V05.00  (Motorola 6809), page 7.
+Hexidecimal [16-Bits]
+
+
+
+                            256 	
+                            257 	
+                            258 	
+   0407 7E 03 1A      [ 4]  259 	jmp bucle_menu	
+                            260 	
+   040A                     261 acabar:
+   040A 4F            [ 2]  262             clra
+   040B B7 FF 01      [ 5]  263             sta     fin	
+                            264 	
+                            265 
+                            266 
+                            267 
+                            268 
+                            269 
+                            270 
+                            271 
+                            272 
+                            273 
+   040E                     274 memoria_cons:		;a partir de aqui se guardan los terminos consecutivos
+                            275 
+                            276 	
+   FFFE                     277 	.org 0xFFFE	;vector de reset
+   FFFE 03 16               278 	.word programa
+                            279 
+                            280 
+                            281 
+                            282 
+ASxxxx Assembler V05.00  (Motorola 6809), page 8.
+Hexidecimal [16-Bits]
+
+Symbol Table
+
+    .__.$$$.       =   2710 L   |     .__.ABS.       =   0000 G
+    .__.CPU.       =   0000 L   |     .__.H$L.       =   0001 L
+  2 acabar             040A R   |   2 bucle_calc         03A4 R
+  2 bucle_menu         031A R   |   2 contador           0106 GR
+    divide             **** GX  |     fin            =   FF01 
+  2 fin_op3            03C0 R   |   2 flag_op1           0103 R
+  2 flag_op2           0104 R   |     imprime_cadena     **** GX
+    imprime_decima     **** GX  |   2 ir_opcion_1        0342 R
+  2 ir_opcion_2        0365 R   |   2 ir_opcion_3        037F R
+  2 ir_opcion_4        03C9 R   |     lee_decimal        **** GX
+  2 lee_opcion         0320 R   |   2 memoria_cons       040E R
+  2 menu_str           011E R   |   2 mostrar_error      0339 R
+  2 msj_calc           0289 R   |   2 msj_err            0253 R
+  2 msj_op1            01D7 R   |   2 msj_op2            01F6 R
+  2 msj_op3            0215 R   |   2 msj_op4            0234 R
+  2 msj_suma           02A3 R   |     mul_16x8           **** GX
+  2 num_terms          0102 R   |   2 p_termino          0100 R
+    pantalla       =   FF00     |   2 pide_op1           02BA R
+  2 pide_op2           02ED R   |   2 programa           0316 GR
+  2 razon              0101 GR  |   2 resultado_suma     0107 GR
+  2 tabla_saltos       0116 R   |     teclado        =   FF02 
+  2 temp               0105 GR  |   2 temp_16            0112 GR
+  2 temp_cociente      010E GR  |   2 temp_den           0109 GR
+  2 temp_den_16        010C GR  |   2 temp_final         0114 GR
+  2 temp_num           010A GR  |   2 ultimo_termino     0110 GR
+
+ASxxxx Assembler V05.00  (Motorola 6809), page 9.
+Hexidecimal [16-Bits]
+
+Area Table
+
+[_CSEG]
+   0 _CODE            size    0   flags C080
+   2 CODE1            size    0   flags  908
+[_DSEG]
+   1 _DATA            size    0   flags C0C0
+

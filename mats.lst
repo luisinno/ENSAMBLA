@@ -1,0 +1,132 @@
+ASxxxx Assembler V05.00  (Motorola 6809), page 1.
+Hexidecimal [16-Bits]
+
+
+
+                              1 	.module mats
+                              2 
+                              3 	
+                              4 	.globl mul_16x8
+                              5 	.globl divide
+                              6 	
+                              7 	
+                              8 	;---VARIABLES GLOBALES---
+                              9 	.globl temp_den
+                             10 	.globl temp_num
+                             11 	.globl temp_den_16
+                             12 	.globl temp_cociente
+                             13 	.globl contador
+                             14 	.globl ultimo_termino
+                             15 	.globl temp_final
+                             16 	.globl resultado_suma
+                             17 	.globl razon
+                             18 	.globl temp_16
+                             19 	
+                             20 	.area CODE (REL)
+                             21 	
+                     FF01    22 fin		.equ    0xFF01
+                     FF00    23 pantalla	.equ    0xFF00
+                     FF02    24 teclado	.equ    0xFF02
+                             25 	
+                             26 	
+                             27 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+                             28 ; mul_16x8                                                         ;
+                             29 ;    Multiplica un numero de 16 bits por uno de 8 bits.            ;
+                             30 ;    Entrada: D = Numero de 16 bits. Variable 'razon' (8 bits)     ;
+                             31 ;    Salida: D = Resultado final de 16 bits.                       ;
+                             32 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+   0000                      33 mul_16x8:
+   0000 FD 00 00      [ 6]   34 std	temp_16		; Guardamos el numero de 16 bits original
+                             35 
+                             36 	; --- PASO 1: Multiplicar PARTE BAJA x razon ---
+   0003 B6 00 01      [ 5]   37 	lda	temp_16+1	; Cargamos el byte BAJO en A
+   0006 F6 00 00      [ 5]   38 	ldb	razon		; Cargamos la razon en B
+   0009 3D            [11]   39 	mul			; Multiplicamos (8x8). El resultado de 16 bits va a D.
+                             40 	
+   000A FD 00 00      [ 6]   41 	std	temp_final	; Guardamos este primer resultado
+                             42 
+                             43 	; --- PASO 2: Multiplicar PARTE ALTA x razon ---
+   000D B6 00 00      [ 5]   44 	lda	temp_16		; Cargamos el byte ALTO en A
+   0010 F6 00 00      [ 5]   45 	ldb	razon		; Cargamos la razon en B
+   0013 3D            [11]   46 	mul
+                             47 	
+                             48 	; TRUCO: Como estabamos multiplicando la parte ALTA original,
+                             49 	; el byte 'B' de este nuevo resultado corresponde a la posicion 
+                             50 	; del byte ALTO del resultado final. (Ignoramos 'A' para no desbordar).
+                             51 	
+                             52 	; --- PASO 3: Sumar las piezas ---
+   0014 FB 00 00      [ 5]   53 	addb	temp_final	; Le sumamos a B lo que habia en el byte ALTO de temp_final
+   0017 F7 00 00      [ 5]   54 	stb	temp_final	; Guardamos el byte alto actualizado
+                             55 	
+ASxxxx Assembler V05.00  (Motorola 6809), page 2.
+Hexidecimal [16-Bits]
+
+
+
+                             56 	; --- SALIDA ---
+   001A FC 00 00      [ 6]   57 	ldd	temp_final	; Recuperamos el numero final completo en D
+   001D 39            [ 5]   58 	rts			; Volvemos
+                             59 
+                             60 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+                             61 ;; divide                                                          ;
+                             62 ;;   divide 16 bits entre 8                                        ;
+                             63 ;;   entrada: D=numerador (variable 'temp_den')                    ;
+                             64 ;;   salida: D=cociente                                            ;
+                             65 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+   001E                      66 divide:
+   001E FD 00 00      [ 6]   67 	std temp_num		;guardamos numerador en d
+                             68 	
+                             69 	;1) pasar numerador de 8 a 16 bits
+   0021 4F            [ 2]   70 	clra			;parte alta 0
+   0022 F6 00 00      [ 5]   71 	ldb temp_den		;denominador en parte baja
+   0025 FD 00 00      [ 6]   72 	std temp_den_16	;denominador en 16 bits (d)
+                             73 	
+                             74 	;2) prepsrar division
+   0028 8E 00 00      [ 3]   75 	ldx #0			;x como contador de restas (sera el cociente)
+   002B BF 00 00      [ 6]   76 	stx temp_cociente	;cociente a 0
+                             77 	
+   002E FC 00 00      [ 6]   78 	ldd temp_num		;cargamos numerador en d
+                             79 
+   0031                      80 bucle_resta:
+   0031 B3 00 00      [ 7]   81 	subd temp_den_16	;restamos num-den
+   0034 10 25 00 0B   [ 6]   82 	lblo fin_divide	;long branch if lower
+                             83 	
+                             84 	;si no ha bajado de 0 la resta es valida
+   0038 BE 00 00      [ 6]   85 	ldx temp_cociente
+   003B 30 01         [ 5]   86 	leax 1,x	;suma 1 a x
+   003D BF 00 00      [ 6]   87 	stx temp_cociente
+                             88 	
+   0040 16 FF EE      [ 5]   89 	lbra bucle_resta	;bucle
+                             90 
+   0043                      91 fin_divide:
+   0043 FC 00 00      [ 6]   92 	ldd temp_cociente	;cargamos el resultado de la division en d para devolverlo
+                             93 	
+   0046 39            [ 5]   94 	rts
+ASxxxx Assembler V05.00  (Motorola 6809), page 3.
+Hexidecimal [16-Bits]
+
+Symbol Table
+
+    .__.$$$.       =   2710 L   |     .__.ABS.       =   0000 G
+    .__.CPU.       =   0000 L   |     .__.H$L.       =   0001 L
+  2 bucle_resta        0031 R   |     contador           **** GX
+  2 divide             001E GR  |     fin            =   FF01 
+  2 fin_divide         0043 R   |   2 mul_16x8           0000 GR
+    pantalla       =   FF00     |     razon              **** GX
+    resultado_suma     **** GX  |     teclado        =   FF02 
+    temp_16            **** GX  |     temp_cociente      **** GX
+    temp_den           **** GX  |     temp_den_16        **** GX
+    temp_final         **** GX  |     temp_num           **** GX
+    ultimo_termino     **** GX
+
+ASxxxx Assembler V05.00  (Motorola 6809), page 4.
+Hexidecimal [16-Bits]
+
+Area Table
+
+[_CSEG]
+   0 _CODE            size    0   flags C080
+   2 CODE             size   47   flags  900
+[_DSEG]
+   1 _DATA            size    0   flags C0C0
+

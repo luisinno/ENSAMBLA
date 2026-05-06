@@ -1,0 +1,207 @@
+ASxxxx Assembler V05.00  (Motorola 6809), page 1.
+Hexidecimal [16-Bits]
+
+
+
+                              1 .module imprimir
+                              2 
+                              3 	.globl imprime_cadena
+                              4 	.globl lee_decimal
+                              5 	.globl imprime_decimal	
+                              6 	
+                              7 	.globl temp
+                              8 	
+                              9 	.area CODE (REL)
+                             10 	
+                             11 	
+                     FF01    12 fin		.equ    0xFF01
+                     FF00    13 pantalla	.equ    0xFF00
+                     FF02    14 teclado	.equ    0xFF02
+                             15 	
+                             16 
+                             17 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+                             18 ; imprime_cadena                                                   ;
+                             19 ;     saca por la pantalla la cadena acabada en '\0 apuntada por X ;
+                             20 ;     Entrada: registro X (direccion donde empieza el texto)       ;
+                             21 ;     Salida: ninguna, la pantalla muestra el texto                ;
+                             22 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+   0000                      23 imprime_cadena:
+   0000 34 02         [ 6]   24 	pshs	a	;guardamos en la pila el registro A
+   0002                      25 sgte:	
+   0002 A6 80         [ 6]   26 	lda	,x+			;lee la letra a la que apunta X y la guarda en A. luego X avanza una posición
+   0004 27 05         [ 3]   27 	beq	ret_imprime_cadena	;si lee un 0 de fin de cadena, salta.
+   0006 B7 FF 00      [ 5]   28 	sta	pantalla		
+   0009 20 F7         [ 3]   29 	bra	sgte			;bucle
+   000B                      30 ret_imprime_cadena:
+   000B 35 02         [ 6]   31 	puls	a			;sacamos de la pila en A el valor que guardamos antes
+   000D 39            [ 5]   32 	rts
+                             33 
+                             34 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+                             35 ; lee_decimal                                                      ;
+                             36 ;;   lee la el numero del teclado y lo pasa a decimal              ;
+                             37 ;;                                                                 ;
+                             38 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+   000E                      39 lee_decimal:
+                             40 	;LEER DECENAS
+   000E B6 FF 02      [ 5]   41 	lda teclado	;lee la tecla
+   0011 80 30         [ 2]   42 	suba #'0
+                             43 	
+   0013 C6 0A         [ 2]   44 	ldb #10	;carga el 10 en b
+   0015 3D            [11]   45 	mul		;a x b
+   0016 F7 00 00      [ 5]   46 	stb temp	;guardamos las decenas en temp
+                             47 	
+                             48 	;LEER UNIDADES
+   0019 B6 FF 02      [ 5]   49 	lda teclado	;lee la tecla
+   001C 80 30         [ 2]   50 	suba #'0
+                             51 	
+                             52 	;JUNTAR UNIDADES CON DECENAS
+   001E BB 00 00      [ 5]   53 	adda temp	;a = a + temp (unidades + decenas)
+                             54 	
+   0021 39            [ 5]   55 	rts
+ASxxxx Assembler V05.00  (Motorola 6809), page 2.
+Hexidecimal [16-Bits]
+
+
+
+                             56 
+                             57 
+                             58 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+                             59 ; imprime_decimal                                                              ;
+                             60 ;	imprime en decimal el numero contenido en D interpretado sin signo     ;
+                             61 ;                                                                              ;
+                             62 ;	Entrada: D -> Numero de 16 bit sin signo                               ;
+                             63 ;	Salida: ninguna                                                        ;
+                             64 ;	Registros afectados: D y CC                                            ;
+                             65 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+   0022                      66 imprime_decimal:
+   0022 34 10         [ 6]   67 	pshs	x
+                             68 
+   0024 8E 00 00      [ 3]   69 	ldx	#0		; para almacenar d
+                             70 	
+                             71 	
+                             72 ;PRIMERA CIFRA (-10000)
+   0027                      73 primera_cifra:
+   0027 10 83 27 10   [ 5]   74 	cmpd	#10000
+   002B 25 0A         [ 3]   75 	blo	imprime_primera_cifra
+   002D 83 27 10      [ 4]   76 	subd	#10000
+                             77 	
+                             78 	;Incrementar contador de cifra
+   0030 1E 01         [ 8]   79 	exg	d,x
+   0032 5C            [ 2]   80 	incb	
+   0033 1E 01         [ 8]   81 	exg	d,x	
+   0035 20 F0         [ 3]   82 	bra	primera_cifra
+   0037                      83 imprime_primera_cifra:
+   0037 1E 01         [ 8]   84 	exg	d,x
+   0039 CB 30         [ 2]   85 	addb	#'0
+   003B F7 FF 00      [ 5]   86 	stb	pantalla
+   003E 1E 01         [ 8]   87 	exg 	d,x
+                             88 	
+                             89 	
+   0040 8E 00 00      [ 3]   90 	ldx	#0	;Volvemos a poner el contador a 0
+                             91 	
+                             92 	
+                             93 ;SEGUNDA CIFRA (-1000)
+   0043                      94 segunda_cifra:
+   0043 10 83 03 E8   [ 5]   95 	cmpd	#1000
+   0047 25 0A         [ 3]   96 	blo	imprime_segunda_cifra
+   0049 83 03 E8      [ 4]   97 	subd	#1000
+                             98 	
+                             99 	;Incrementar contador de cifra
+   004C 1E 01         [ 8]  100 	exg	d,x
+   004E 5C            [ 2]  101 	incb	
+   004F 1E 01         [ 8]  102 	exg	d,x	
+   0051 20 F0         [ 3]  103 	bra	segunda_cifra
+   0053                     104 imprime_segunda_cifra:
+   0053 1E 01         [ 8]  105 	exg	d,x
+   0055 CB 30         [ 2]  106 	addb	#'0
+   0057 F7 FF 00      [ 5]  107 	stb	pantalla
+   005A 1E 01         [ 8]  108 	exg 	d,x
+                            109 	
+                            110 	
+ASxxxx Assembler V05.00  (Motorola 6809), page 3.
+Hexidecimal [16-Bits]
+
+
+
+   005C 8E 00 00      [ 3]  111 	ldx	#0	;Volvemos a poner el contador a 0
+                            112 	
+                            113 	
+                            114 	;TERCERA CIFRA (-100)
+   005F                     115 tercera_cifra:
+   005F 10 83 00 64   [ 5]  116 	cmpd	#100
+   0063 25 0A         [ 3]  117 	blo	imprime_tercera_cifra
+   0065 83 00 64      [ 4]  118 	subd	#100
+                            119 	
+                            120 	;Incrementar contador de cifra
+   0068 1E 01         [ 8]  121 	exg	d,x
+   006A 5C            [ 2]  122 	incb	
+   006B 1E 01         [ 8]  123 	exg	d,x	
+   006D 20 F0         [ 3]  124 	bra	tercera_cifra
+   006F                     125 imprime_tercera_cifra:
+   006F 1E 01         [ 8]  126 	exg	d,x
+   0071 CB 30         [ 2]  127 	addb	#'0
+   0073 F7 FF 00      [ 5]  128 	stb	pantalla
+   0076 1E 01         [ 8]  129 	exg 	d,x
+                            130 	
+                            131 	
+   0078 8E 00 00      [ 3]  132 	ldx	#0	;Volvemos a poner el contador a 0
+                            133 	
+                            134 	
+                            135 	;CUARTA CIFRA (-10)
+   007B                     136 cuarta_cifra:
+   007B 10 83 00 0A   [ 5]  137 	cmpd	#10
+   007F 25 0A         [ 3]  138 	blo	imprime_cuarta_cifra
+   0081 83 00 0A      [ 4]  139 	subd	#10
+                            140 	
+                            141 	;Incrementar contador de cifra
+   0084 1E 01         [ 8]  142 	exg	d,x
+   0086 5C            [ 2]  143 	incb	
+   0087 1E 01         [ 8]  144 	exg	d,x	
+   0089 20 F0         [ 3]  145 	bra	cuarta_cifra
+   008B                     146 imprime_cuarta_cifra:
+   008B 1E 01         [ 8]  147 	exg	d,x
+   008D CB 30         [ 2]  148 	addb	#'0
+   008F F7 FF 00      [ 5]  149 	stb	pantalla
+   0092 1E 01         [ 8]  150 	exg 	d,x
+                            151 	
+                            152 	
+   0094 8E 00 00      [ 3]  153 	ldx	#0	;Volvemos a poner el contador a 0
+                            154 
+                            155 	
+                            156 
+   0097                     157 quinta_cifra:
+   0097 CB 30         [ 2]  158 	addb	#'0
+   0099 F7 FF 00      [ 5]  159 	stb	pantalla
+                            160 
+                            161 ; RETORNO
+   009C 35 10         [ 6]  162 	puls	x
+   009E 39            [ 5]  163 	rts
+                            164 
+ASxxxx Assembler V05.00  (Motorola 6809), page 4.
+Hexidecimal [16-Bits]
+
+Symbol Table
+
+    .__.$$$.       =   2710 L   |     .__.ABS.       =   0000 G
+    .__.CPU.       =   0000 L   |     .__.H$L.       =   0001 L
+  2 cuarta_cifra       007B R   |     fin            =   FF01 
+  2 imprime_cadena     0000 GR  |   2 imprime_cuarta     008B R
+  2 imprime_decima     0022 GR  |   2 imprime_primer     0037 R
+  2 imprime_segund     0053 R   |   2 imprime_tercer     006F R
+  2 lee_decimal        000E GR  |     pantalla       =   FF00 
+  2 primera_cifra      0027 R   |   2 quinta_cifra       0097 R
+  2 ret_imprime_ca     000B R   |   2 segunda_cifra      0043 R
+  2 sgte               0002 R   |     teclado        =   FF02 
+    temp               **** GX  |   2 tercera_cifra      005F R
+
+ASxxxx Assembler V05.00  (Motorola 6809), page 5.
+Hexidecimal [16-Bits]
+
+Area Table
+
+[_CSEG]
+   0 _CODE            size    0   flags C080
+   2 CODE             size   9F   flags  900
+[_DSEG]
+   1 _DATA            size    0   flags C0C0
+
